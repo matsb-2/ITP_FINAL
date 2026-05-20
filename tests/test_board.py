@@ -121,6 +121,14 @@ class BigBoardTests(unittest.TestCase):
         for br, bc, _, _ in moves:
             self.assertNotEqual((br, bc), (0, 0))
 
+    def test_iter_valid_moves_is_generator(self) -> None:
+        import types
+        self.assertIsInstance(self.b.iter_valid_moves(), types.GeneratorType)
+        self.assertEqual(
+            self.b.get_valid_moves(),
+            list(self.b.iter_valid_moves()),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

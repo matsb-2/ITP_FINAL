@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Iterator
+
 from src.config import EMPTY, X_SYMBOL, O_SYMBOL
 
 
@@ -83,39 +85,25 @@ class BigBoard:
     def is_finished(self) -> bool:
         return bool(self.winner) or self.is_meta_full()
 
-    def get_valid_moves(self) -> list[tuple[int, int, int, int]]:
-        """Return all (big_row, big_col, small_row, small_col) legal moves."""
-        moves: list[tuple[int, int, int, int]] = []
+    def iter_valid_moves(self) -> Iterator[tuple[int, int, int, int]]:
+        """Yield every legal (big_row, big_col, small_row, small_col) move.
+
+        Implemented as a generator so callers that only need the *first*
+        valid move (e.g. unit tests, AI early-exits) don't have to build
+        the full list.
+        """
         if self.is_finished():
-            return moves
-
-        boards_to_check: list[tuple[int, int]] = []
-        if self.active_big is not None:
-            abr, abc = self.active_big
-            if not self.grid[abr][abc].is_finished():
-                boards_to_check = [self.active_big]
-            else:
-                boards_to_check = [
-                    (r, c)
-                    for r in range(3)
-                    for c in range(3)
-                    if not self.grid[r][c].is_finished()
-                ]
-        else:
-            boards_to_check = [
-                (r, c)
-                for r in range(3)
-                for c in range(3)
-                if not self.grid[r][c].is_finished()
-            ]
-
-        for br, bc in boards_to_check:
+            return
+        for br, bc in self.get_active_boards():
             mini = self.grid[br][bc]
             for sr in range(3):
                 for sc in range(3):
                     if mini.grid[sr][sc] == EMPTY:
-                        moves.append((br, bc, sr, sc))
-        return moves
+                        yield (br, bc, sr, sc)
+
+    def get_valid_moves(self) -> list[tuple[int, int, int, int]]:
+        """Return all legal moves as a list."""
+        return list(self.iter_valid_moves())
 
     def get_active_boards(self) -> list[tuple[int, int]]:
         """Return list of (br, bc) that the current player may play in."""
